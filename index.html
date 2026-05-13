@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HSC Science 2028 — Study Planner</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b1120;--surf:#131f35;--surf2:#1a2942;--surf3:#1e3050;
+  --bdr:#233050;--bdr2:#2d3f60;
+  --acc:#3b82f6;--acc2:#1d4ed8;--acc3:#60a5fa;
+  --grn:#22c55e;--grn2:#16a34a;
+  --ylw:#f59e0b;--ylw2:#d97706;
+  --red:#ef4444;--red2:#dc2626;
+  --pur:#a855f7;
+  --tx1:#e8f0fe;--tx2:#8faecb;--tx3:#4a6080;
+  --rad:8px;--rad2:12px;--rad3:16px;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--tx1);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;display:flex;height:100vh;overflow:hidden;font-size:14px}
+/* ── sidebar ── */
+#sidebar{width:230px;background:var(--surf);border-right:1px solid var(--bdr);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+.logo{padding:20px 18px 16px;border-bottom:1px solid var(--bdr)}
+.logo-icon{width:38px;height:38px;background:linear-gradient(135deg,#1d4ed8,#6d28d9);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:10px}
+.logo h1{font-size:14px;font-weight:700;line-height:1.3;color:var(--tx1)}
+.logo p{font-size:11px;color:var(--tx3);margin-top:3px}
+.nav-section{padding:12px 10px 4px;font-size:10px;color:var(--tx3);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;font-size:13px;color:var(--tx2);border-left:3px solid transparent;transition:all .15s;user-select:none}
+.nav-item:hover{background:var(--surf2);color:var(--tx1)}
+.nav-item.active{background:var(--surf2);color:var(--acc3);border-left-color:var(--acc);font-weight:500}
+.nav-item .ic{font-size:16px;width:18px;text-align:center;flex-shrink:0}
+.sidebar-footer{margin-top:auto;padding:14px;border-top:1px solid var(--bdr)}
+/* ── main ── */
+#main{flex:1;overflow-y:auto;padding:24px 28px;background:var(--bg)}
+.view{display:none}
+.view.active{display:block}
+.page-title{font-size:20px;font-weight:700;margin-bottom:4px}
+.page-sub{font-size:13px;color:var(--tx2);margin-bottom:22px}
+/* ── stats ── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.stat-card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rad2);padding:16px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--rad2) var(--rad2) 0 0}
+.stat-card.blue::before{background:var(--acc)}
+.stat-card.green::before{background:var(--grn)}
+.stat-card.yellow::before{background:var(--ylw)}
+.stat-card.purple::before{background:var(--pur)}
+.stat-num{font-size:28px;font-weight:700;margin-bottom:2px}
+.stat-label{font-size:11px;color:var(--tx3)}
+/* ── progress bar ── */
+.pb{background:var(--surf2);border-radius:4px;height:6px;overflow:hidden}
+.pf{height:100%;border-radius:4px;transition:width .5s ease}
+/* ── section heading ── */
+.sec-hd{font-size:15px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+/* ── subject accordion ── */
+.subj-card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rad2);margin-bottom:10px;overflow:hidden}
+.subj-hdr{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;transition:background .15s;user-select:none}
+.subj-hdr:hover{background:var(--surf2)}
+.subj-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.subj-name{font-size:14px;font-weight:600;flex:1}
+.subj-cls{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:600}
+.cls-xi{background:#1e3a6e;color:#93c5fd}
+.cls-xii{background:#14522e;color:#86efac}
+.cls-both{background:#3b1f5e;color:#d8b4fe}
+.subj-pct{font-size:12px;color:var(--tx3);min-width:36px;text-align:right}
+.subj-arr{font-size:14px;color:var(--tx3);transition:transform .25s}
+.subj-hdr.open .subj-arr{transform:rotate(180deg)}
+.subj-body{display:none;padding:0 18px 14px}
+.subj-body.open{display:block}
+.subj-prog-bar{height:3px;background:var(--surf2);border-radius:2px;margin-bottom:14px;overflow:hidden}
+.subj-prog-fill{height:100%;border-radius:2px;transition:width .4s}
+/* ── chapter block ── */
+.ch-block{margin-bottom:10px;border:1px solid var(--bdr);border-radius:var(--rad);overflow:hidden}
+.ch-hdr{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surf2);cursor:pointer;user-select:none}
+.ch-hdr:hover{background:var(--surf3)}
+.ch-hdr input[type=checkbox]{cursor:pointer;accent-color:var(--acc);width:15px;height:15px;flex-shrink:0}
+.ch-title{flex:1;font-size:13px;font-weight:500}
+.ch-prog{font-size:11px;color:var(--tx3)}
+.ch-arr{font-size:13px;color:var(--tx3);transition:transform .2s}
+.ch-hdr.open .ch-arr{transform:rotate(180deg)}
+.topics-list{padding:8px 14px 10px 38px;display:none}
+.topics-list.open{display:block}
+.topic-row{display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer}
+.topic-row:hover{opacity:.85}
+.topic-row input[type=checkbox]{cursor:pointer;accent-color:var(--acc);width:13px;height:13px;flex-shrink:0}
+.topic-label{font-size:12px;color:var(--tx2);transition:all .2s}
+.topic-row.done .topic-label{text-decoration:line-through;color:var(--tx3)}
+/* ── schedule ── */
+.sch-toggle{display:flex;gap:8px;margin-bottom:18px}
+.sch-btn{background:var(--surf2);border:1px solid var(--bdr);color:var(--tx2);border-radius:var(--rad);padding:7px 16px;cursor:pointer;font-size:13px;font-weight:500;transition:all .15s}
+.sch-btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.sch-grid{display:grid;grid-template-columns:100px 1fr;gap:10px;align-items:start}
+.sch-time{font-size:11px;color:var(--tx3);padding-top:11px;line-height:1.5}
+.sch-blk{border-radius:var(--rad);padding:11px 14px;margin-bottom:10px}
+.sch-blk.blue{background:#1a2e52;border-left:3px solid var(--acc)}
+.sch-blk.grn{background:#14312a;border-left:3px solid var(--grn)}
+.sch-blk.ylw{background:#2e1f0a;border-left:3px solid var(--ylw)}
+.sch-blk.pur{background:#271840;border-left:3px solid var(--pur)}
+.sch-blk.red{background:#2e1212;border-left:3px solid var(--red)}
+.sch-blk.gray{background:var(--surf2);border-left:3px solid var(--bdr2);opacity:.7}
+.sch-blk .t{font-size:13px;font-weight:500;margin-bottom:3px}
+.sch-blk .d{font-size:11px;color:var(--tx2)}
+/* ── weekly ── */
+.wk-day{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rad2);padding:12px 16px;margin-bottom:8px}
+.wk-day-name{font-size:12px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.wk-tasks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wk-task{border-radius:var(--rad);padding:9px 12px;font-size:12px}
+.wk-task .tn{font-weight:600;margin-bottom:2px}
+.wk-task .td{color:rgba(255,255,255,.6);font-size:11px}
+/* ── roadmap ── */
+.phase-block{display:flex;gap:16px;margin-bottom:24px}
+.phase-line{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.phase-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0}
+.phase-track{flex:1;width:2px;background:var(--bdr);margin:4px 0;border-radius:2px}
+.phase-content{flex:1;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rad2);padding:16px 20px;margin-bottom:8px}
+.phase-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.phase-title{font-size:15px;font-weight:600;margin-bottom:2px}
+.phase-dates{font-size:11px;color:var(--tx3);margin-bottom:12px}
+.phase-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.phase-col{background:var(--surf2);border-radius:var(--rad);padding:12px}
+.phase-col h4{font-size:12px;font-weight:600;color:var(--tx3);margin-bottom:7px}
+.phase-col ul{padding-left:14px;color:var(--tx2);font-size:12px;line-height:2}
+/* ── reminders ── */
+.rem-form{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rad2);padding:18px;margin-bottom:18px}
+.form-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group label{font-size:11px;color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+input[type=text],input[type=time],select{background:var(--surf2);border:1px solid var(--bdr);color:var(--tx1);border-radius:var(--rad);padding:8px 11px;font-size:13px;outline:none;transition:border-color .15s}
+input[type=text]:focus,input[type=time]:focus,select:focus{border-color:var(--acc)}
+input[type=text]{min-width:200px}
+.checkboxes{display:flex;gap:8px;flex-wrap:wrap}
+.day-cb{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--tx2);cursor:pointer}
+.day-cb input{cursor:pointer;accent-color:var(--acc)}
+.rem-list{display:flex;flex-direction:column;gap:8px}
+.rem-item{display:flex;align-items:center;gap:12px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rad);padding:12px 16px}
+.rem-icon{font-size:20px;width:36px;height:36px;background:var(--surf2);border-radius:var(--rad);display:flex;align-items:center;justify-content:center}
+.rem-info{flex:1}
+.rem-label{font-size:13px;font-weight:500}
+.rem-meta{font-size:11px;color:var(--tx3);margin-top:2px}
+.rem-time-badge{background:var(--acc2);color:#fff;padding:3px 9px;border-radius:4px;font-size:12px;font-weight:600}
+.rem-del{background:none;border:none;color:var(--tx3);cursor:pointer;font-size:18px;line-height:1;padding:4px;border-radius:4px;transition:all .15s}
+.rem-del:hover{color:var(--red);background:rgba(239,68,68,.1)}
+/* ── tips ── */
+.tip-card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rad2);padding:16px 18px;margin-bottom:10px;display:flex;gap:14px}
+.tip-icon{font-size:24px;flex-shrink:0;margin-top:2px}
+.tip-card h3{font-size:14px;font-weight:600;margin-bottom:5px}
+.tip-card p{font-size:13px;color:var(--tx2);line-height:1.7}
+.subj-tips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.st-item{background:var(--surf2);border-radius:var(--rad);padding:11px 13px}
+.st-item h4{font-size:12px;font-weight:600;margin-bottom:5px}
+.st-item p{font-size:11px;color:var(--tx2);line-height:1.7}
+/* ── buttons ── */
+.btn{background:var(--acc);color:#fff;border:none;border-radius:var(--rad);padding:9px 16px;font-size:13px;cursor:pointer;font-weight:500;transition:background .15s}
+.btn:hover{background:var(--acc2)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-ghost{background:transparent;border:1px solid var(--bdr2);color:var(--tx1);border-radius:var(--rad);padding:7px 13px;font-size:13px;cursor:pointer;transition:all .15s}
+.btn-ghost:hover{background:var(--surf2);border-color:var(--acc)}
+/* ── toast ── */
+#toast{position:fixed;bottom:24px;right:24px;background:var(--surf);border:1px solid var(--acc);border-radius:var(--rad2);padding:14px 18px;font-size:13px;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;max-width:300px;box-shadow:0 8px 32px rgba(0,0,0,.4)}
+#toast.show{opacity:1;pointer-events:all}
+#toast .t{font-weight:600;margin-bottom:3px}
+#toast .d{font-size:12px;color:var(--tx2)}
+/* ── today tasks ── */
+.today-task{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surf2);border-radius:var(--rad);margin-bottom:7px;cursor:pointer;transition:background .15s}
+.today-task:hover{background:var(--surf3)}
+.today-task input{cursor:pointer;accent-color:var(--acc);width:15px;height:15px}
+.today-task .tl{flex:1;font-size:13px}
+.today-task.done .tl{text-decoration:line-through;color:var(--tx3)}
+.today-task .sub-badge{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:600}
+/* ── streaks ── */
+.streak-card{background:linear-gradient(135deg,#1a2e52,#1a3a3a);border:1px solid var(--bdr);border-radius:var(--rad2);padding:16px;display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.streak-num{font-size:40px;font-weight:700;line-height:1}
+.streak-info h3{font-size:14px;font-weight:600}
+.streak-info p{font-size:12px;color:var(--tx2);margin-top:2px}
+/* ── misc ── */
+.divider{height:1px;background:var(--bdr);margin:16px 0}
+.tag{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:600}
+.empty{text-align:center;padding:32px;color:var(--tx3);font-size:13px}
+@media(max-width:700px){
+  body{flex-direction:column}
+  #sidebar{width:100%;flex-direction:row;height:auto;overflow-x:auto;border-right:none;border-bottom:1px solid var(--bdr)}
+  .logo,.nav-section,.sidebar-footer{display:none}
+  .nav-item{flex-direction:column;gap:2px;font-size:10px;padding:10px 8px;border-left:none;border-bottom:3px solid transparent;min-width:60px;text-align:center;justify-content:center}
+  .nav-item.active{border-bottom-color:var(--acc);border-left-color:transparent}
+  #main{padding:16px}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .phase-grid,.subj-tips,.wk-tasks{grid-template-columns:1fr}
+  .sch-grid{grid-template-columns:80px 1fr}
+}
+</style>
+</head>
+<body>
+
+<nav id="sidebar">
+  <div class="logo">
+    <div class="logo-icon">📚</div>
+    <h1>HSC Science 2028</h1>
+    <p>Science Group · 5–6 hrs/day</p>
+  </div>
+  <div class="nav-section">Study</div>
+  <div class="nav-item active" onclick="go('dashboard')"><span class="ic">🏠</span>Dashboard</div>
+  <div class="nav-item" onclick="go('progress')"><span class="ic">📊</span>Syllabus & Progress</div>
+  <div class="nav-item" onclick="go('today')"><span class="ic">✅</span>Today's Tasks</div>
+  <div class="nav-section">Planning</div>
+  <div class="nav-item" onclick="go('schedule')"><span class="ic">🕐</span>Daily Schedule</div>
+  <div class="nav-item" onclick="go('weekly')"><span class="ic">📅</span>Weekly Plan</div>
+  <div class="nav-item" onclick="go('roadmap')"><span class="ic">🗺</span>Roadmap</div>
+  <div class="nav-section">Tools</div>
+  <div class="nav-item" onclick="go('reminders')"><span class="ic">🔔</span>Reminders</div>
+  <div class="nav-item" onclick="go('tips')"><span class="ic">💡</span>Study Tips</div>
+  <div class="sidebar-footer">
+    <button class="btn-ghost" style="width:100%;font-size:12px" onclick="resetConfirm()">🔄 Reset all progress</button>
+  </div>
+</nav>
+
+<div id="main">
+
+<!-- DASHBOARD -->
+<div class="view active" id="v-dashboard">
+  <div class="page-title">📊 Dashboard</div>
+  <div class="page-sub">Your HSC Science 2028 — at a glance</div>
+  <div class="stats-row">
+    <div class="stat-card blue"><div class="stat-num" id="d-total-topics">0</div><div class="stat-label">Total topics</div></div>
+    <div class="stat-card green"><div class="stat-num" id="d-done-topics">0</div><div class="stat-label">Completed topics</div></div>
+    <div class="stat-card yellow"><div class="stat-num" id="d-pct">0%</div><div class="stat-label">Overall progress</div></div>
+    <div class="stat-card purple"><div class="stat-num" id="d-subjects">11</div><div class="stat-label">Total subjects</div></div>
+  </div>
+  <div class="pb" style="margin-bottom:6px;height:10px;border-radius:6px"><div class="pf" id="d-main-bar" style="background:linear-gradient(90deg,var(--acc),var(--grn));width:0%"></div></div>
+  <p style="font-size:11px;color:var(--tx3);margin-bottom:22px">Overall syllabus completion</p>
+  <div class="streak-card">
+    <div><div class="streak-num" id="d-streak">0</div></div>
+    <div class="streak-info"><h3>🔥 Day streak</h3><p id="d-streak-sub">Mark your first task today to start your streak!</p></div>
+    <div style="margin-left:auto">
+      <button class="btn btn-sm" onclick="markStudiedToday()">✓ Mark today studied</button>
+    </div>
+  </div>
+  <div class="sec-hd">📚 Subject-wise progress</div>
+  <div id="d-subj-bars"></div>
+</div>
+
+<!-- SYLLABUS & PROGRESS -->
+<div class="view" id="v-progress">
+  <div class="page-title">📚 Syllabus & Progress Tracker</div>
+  <div class="page-sub">Track every topic across all 11 subjects — click to expand chapters and tick off topics</div>
+  <div style="display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap">
+    <button class="btn-ghost" style="font-size:12px" onclick="filterSubj('all')" id="f-all">All subjects</button>
+    <button class="btn-ghost" style="font-size:12px" onclick="filterSubj('xi')" id="f-xi">Class XI only</button>
+    <button class="btn-ghost" style="font-size:12px" onclick="filterSubj('xii')" id="f-xii">Class XII only</button>
+  </div>
+  <div id="subj-accordion"></div>
+</div>
+
+<!-- TODAY'S TASKS -->
+<div class="view" id="v-today">
+  <div class="page-title">✅ Today's Tasks</div>
+  <div class="page-sub" id="today-date-sub">Your study tasks for today</div>
+  <div style="display:flex;gap:8px;margin-bottom:16px">
+    <button class="btn btn-sm" onclick="addTaskPrompt()">+ Add custom task</button>
+    <button class="btn-ghost" style="font-size:12px" onclick="genDayTasks()">↻ Generate today's tasks</button>
+    <button class="btn-ghost" style="font-size:12px" onclick="clearDoneTasks()">🗑 Clear completed</button>
+  </div>
+  <div id="today-tasks-list"></div>
+</div>
+
+<!-- DAILY SCHEDULE -->
+<div class="view" id="v-schedule">
+  <div class="page-title">🕐 Daily Schedule</div>
+  <div class="page-sub">Two optimised templates — 5–6 focused hours per day</div>
+  <div class="sch-toggle">
+    <button class="sch-btn on" id="sch-school" onclick="showSch('school')">🏫 School day</button>
+    <button class="sch-btn" id="sch-holiday" onclick="showSch('holiday')">☀️ Holiday / weekend</button>
+  </div>
+  <div id="sch-content"></div>
+  <div style="margin-top:18px;background:var(--surf2);border-radius:var(--rad);padding:12px 16px;font-size:13px">
+    <strong>Pomodoro tip:</strong> <span style="color:var(--tx2)">Within each session block, use 25-min study → 5-min break cycles. After 4 cycles, take a 20-min break. This prevents mental fatigue and improves long-term retention.</span>
+  </div>
+</div>
+
+<!-- WEEKLY PLAN -->
+<div class="view" id="v-weekly">
+  <div class="page-title">📅 Weekly Study Plan</div>
+  <div class="page-sub">Every subject gets dedicated time every week — no subject gets neglected</div>
+  <div id="weekly-grid"></div>
+  <div style="background:var(--surf2);border-radius:var(--rad);padding:12px 16px;font-size:13px;margin-top:6px">
+    <strong style="color:var(--ylw)">Friday = Full Review Day</strong> <span style="color:var(--tx2)">— No new chapters. MCQ drills (all subjects, timed), re-study chapters flagged during the week, and review your error log.</span>
+  </div>
+</div>
+
+<!-- ROADMAP -->
+<div class="view" id="v-roadmap">
+  <div class="page-title">🗺 22-Month Roadmap</div>
+  <div class="page-sub">Your full HSC Science journey from admission to exam day — Phase by phase</div>
+  <div id="roadmap-content"></div>
+</div>
+
+<!-- REMINDERS -->
+<div class="view" id="v-reminders">
+  <div class="page-title">🔔 Study Reminders</div>
+  <div class="page-sub">Set daily alarms to keep your schedule consistent — browser notifications will appear at your set times</div>
+  <div class="rem-form">
+    <div class="sec-hd" style="font-size:14px;margin-bottom:14px">Add new reminder</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Label</label>
+        <input type="text" id="rem-label" placeholder="e.g. Morning Physics session" />
+      </div>
+      <div class="form-group">
+        <label>Time</label>
+        <input type="time" id="rem-time" value="08:00" />
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:14px">
+      <label>Repeat days</label>
+      <div class="checkboxes" style="margin-top:6px">
+        <label class="day-cb"><input type="checkbox" class="day-check" value="0" checked> Sat</label>
+        <label class="day-cb"><input type="checkbox" class="day-check" value="1" checked> Sun</label>
+        <label class="day-cb"><input type="checkbox" class="day-check" value="2" checked> Mon</label>
+        <label class="day-cb"><input type="checkbox" class="day-check" value="3" checked> Tue</label>
+        <label class="day-cb"><input type="checkbox" class="day-check" value="4" checked> Wed</label>
+        <label class="day-cb"><input type="checkbox" class="day-check" value="5" checked> Thu</label>
+        <label class="day-cb"><input type="checkbox" class="day-check" value="6"> Fri</label>
+      </div>
+    </div>
+    <button class="btn" onclick="addReminder()">+ Add reminder</button>
+    <span id="notif-status" style="font-size:12px;color:var(--tx3);margin-left:12px"></span>
+  </div>
+  <div class="sec-hd">Active reminders</div>
+  <div id="rem-list"></div>
+</div>
+
+<!-- TIPS -->
+<div class="view" id="v-tips">
+  <div class="page-title">💡 Study Tips & Strategies</div>
+  <div class="page-sub">Science-backed methods that actually work for HSC — not just advice, but how memory functions</div>
+  <div id="tips-content"></div>
+</div>
+
+</div>
+
+<div id="toast"><div class="t" id="toast-t"></div><div class="d" id="toast-d"></div></div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════
+const SUBJECTS = [
+  {
+    id:'phy1',name:'Physics I',cls:'XI',color:'#3b82f6',
+    chapters:[
+      {n:'Physical World & Measurement',topics:['Physical quantities & their classification','SI units & measurement standards','Dimensional analysis & dimensional formulae','Measurement errors: systematic & random','Significant figures & rounding rules','Measuring instruments: vernier caliper & screw gauge']},
+      {n:'Vectors',topics:['Scalar vs vector quantities','Vector representation & notation','Vector addition: graphical (parallelogram & triangle) methods','Analytical (component) method of vector addition','Dot product (scalar product) & its applications','Cross product (vector product) & its applications','Unit vectors & coordinate systems']},
+      {n:'Kinematics',topics:['Distance, displacement, speed & velocity','Uniform & non-uniform acceleration','Equations of motion (v=u+at, s=ut+½at², v²=u²+2as)','Graphs: position-time, velocity-time, acceleration-time','Projectile motion: derivation & range/height formulae','Relative motion in 1D & 2D']},
+      {n:"Newton's Laws of Motion",topics:['First law: inertia & its types','Second law: F=ma; momentum & impulse','Third law: action-reaction pairs','Free body diagrams & solving equilibrium','Friction: static, kinetic, rolling; laws of friction','Dynamics of circular motion: centripetal force']},
+      {n:'Work, Energy & Power',topics:['Work: definition, formula & sign convention','Work-energy theorem','Kinetic energy & potential energy','Conservation of mechanical energy','Non-conservative forces & energy dissipation','Power: definition, formula & units','Elastic & inelastic collisions']},
+      {n:'Gravitation',topics:["Newton's law of universal gravitation",'Variation of g with altitude, depth & latitude','Gravitational potential energy','Orbital velocity & time period of satellites','Escape velocity derivation','Kepler\'s laws of planetary motion']},
+      {n:'Properties of Matter',topics:['Elasticity: stress, strain & Young\'s modulus','Bulk modulus & modulus of rigidity','Fluid pressure & Pascal\'s law','Buoyancy & Archimedes\' principle','Bernoulli\'s equation & its applications','Viscosity: Newton\'s law & Stokes\' law','Surface tension: capillarity & angle of contact']},
+      {n:'Simple Harmonic Motion (SHM)',topics:['Defining SHM: restoring force & displacement','Equations of SHM: x, v, a as functions of time','Spring-mass system: period & frequency','Simple pendulum: derivation of time period','Energy in SHM: KE, PE & total energy','Resonance & damped oscillations (conceptual)']},
+      {n:'Waves',topics:['Types of waves: transverse & longitudinal','Wave parameters: amplitude, wavelength, frequency, speed','Wave equation: y = A sin(kx−ωt)','Principle of superposition & interference','Standing (stationary) waves: nodes & antinodes','Sound waves: properties & speed in different media','Doppler effect: formula & applications']},
+      {n:'Ideal Gas & Kinetic Theory',topics:['Ideal gas laws: Boyle\'s, Charles\', Gay-Lussac\'s','Combined gas law & universal gas law PV=nRT','Kinetic theory of gases: assumptions & postulates','RMS speed, mean speed, most probable speed','Degrees of freedom & equipartition of energy','Mean free path & pressure from kinetic theory']}
+    ]
+  },
+  {
+    id:'phy2',name:'Physics II',cls:'XII',color:'#1d4ed8',
+    chapters:[
+      {n:'Thermodynamics',topics:['Thermal equilibrium & zeroth law','First law: internal energy, heat & work','Isothermal, adiabatic, isochoric & isobaric processes','Second law: entropy & heat engines','Carnot cycle: efficiency derivation','Refrigerators & heat pumps (conceptual)']},
+      {n:'Electrostatics',topics:['Electric charge: properties & conservation','Coulomb\'s law & superposition principle','Electric field: concept, lines & calculation','Gauss\'s law & its applications','Electric potential & potential difference','Capacitors: capacitance, combinations & energy stored','Dielectrics & polarisation']},
+      {n:'Current Electricity',topics:['Electric current, drift velocity & current density','Ohm\'s law, resistance & resistivity','Temperature dependence of resistance','EMF, internal resistance & terminal voltage','Kirchhoff\'s current & voltage laws','Wheatstone bridge & meter bridge','RC circuits: charging & discharging']},
+      {n:'Magnetism & Magnetic Effects of Current',topics:['Magnetic force on a moving charge (Lorentz force)','Biot-Savart law & applications','Ampere\'s circuital law & solenoid','Magnetic force on a current-carrying conductor','Torque on a current loop; galvanometer principle','Properties of magnetic materials: dia, para, ferro','Earth\'s magnetism']},
+      {n:'Electromagnetic Induction & AC',topics:['Faraday\'s law of electromagnetic induction','Lenz\'s law & conservation of energy','Mutual & self-inductance','Alternating current: RMS & peak values','AC circuits: R, L, C individually; series LCR','Resonance in AC circuits; Q-factor','Transformer: principle, efficiency & losses']},
+      {n:'Geometric Optics',topics:['Reflection: laws, plane & spherical mirrors','Mirror formula & sign convention','Refraction: Snell\'s law & refractive index','Total internal reflection & critical angle','Refraction through lenses: thin lens formula','Lens-maker\'s equation & power of lens','Optical instruments: microscope, telescope, eye']},
+      {n:'Physical Optics',topics:['Wave theory of light vs particle theory','Young\'s double-slit experiment: fringe width formula','Interference: constructive & destructive conditions','Diffraction: single-slit pattern & resolving power','Polarisation: Malus\'s law & Brewster\'s angle']},
+      {n:'Modern Physics: Dual Nature',topics:['Photoelectric effect: observations & Einstein\'s explanation','Work function, threshold frequency & stopping potential','de Broglie hypothesis: matter waves','Davisson-Germer experiment (verification)','Heisenberg\'s uncertainty principle (conceptual)']},
+      {n:'Atomic & Nuclear Physics',topics:['Thomson, Rutherford & Bohr\'s atomic models','Bohr\'s postulates & hydrogen spectrum','Radioactivity: alpha, beta & gamma decay','Radioactive decay law & half-life','Nuclear fission & chain reaction','Nuclear fusion & energy release; mass-energy equivalence']},
+      {n:'Semiconductors & Electronics',topics:['Energy bands in solids: conductor, semiconductor, insulator','Intrinsic & extrinsic (n-type, p-type) semiconductors','p-n junction: formation & depletion layer','Forward & reverse biasing; I-V characteristics','Diode applications: rectifier (half & full wave)','Transistor: NPN/PNP, CE configuration & amplification','Logic gates: AND, OR, NOT, NAND, NOR; truth tables']}
+    ]
+  },
+  {
+    id:'chem1',name:'Chemistry I',cls:'XI',color:'#22c55e',
+    chapters:[
+      {n:'Lab Safety & Chemical Equations',topics:['Lab safety rules & handling chemicals','Balancing chemical equations','Types of chemical reactions','Mole concept & Avogadro\'s number','Stoichiometry calculations']},
+      {n:'Qualitative Chemistry',topics:['Separation techniques: filtration, distillation, chromatography','Acids, bases & salts: definitions & properties','pH scale & indicators','Salt hydrolysis & buffer solutions','Qualitative analysis: flame tests & precipitate tests']},
+      {n:'Periodic Properties & Chemical Bonding',topics:['Modern periodic table: periods & groups','Periodic trends: atomic radius, ionisation energy, electronegativity','Ionic bond: formation & properties','Covalent bond: Lewis structures & VSEPR theory','Coordinate & hydrogen bonding','Metallic bonding & band theory (intro)']},
+      {n:'Chemical Energetics (Thermochemistry)',topics:['Enthalpy, entropy & Gibbs free energy','Hess\'s law & standard enthalpy of formation','Bond energies & lattice energies','Endothermic & exothermic reactions','Spontaneity & equilibrium criteria (ΔG)']},
+      {n:'Organic Chemistry — Introduction',topics:['Carbon compounds & hybridization (sp³, sp², sp)','Alkanes, alkenes & alkynes: structure & nomenclature','Functional groups & their properties','Isomerism: structural & stereoisomerism','Basic reactions: substitution, addition, elimination']}
+    ]
+  },
+  {
+    id:'chem2',name:'Chemistry II',cls:'XII',color:'#16a34a',
+    chapters:[
+      {n:'Environmental Chemistry',topics:['Air pollution: greenhouse effect, ozone depletion, acid rain','Water pollution & treatment methods','Soil pollution & remediation','Green chemistry principles','Environmental monitoring & regulations']},
+      {n:'Organic Chemistry — Advanced',topics:['Alcohols & ethers: preparation & reactions','Aldehydes & ketones: nucleophilic addition','Carboxylic acids & derivatives: esterification','Amines: classification & basicity','Amino acids & peptides (intro)','Aromatic compounds: benzene, electrophilic substitution']},
+      {n:'Quantitative Chemistry',topics:['Concentration units: molarity, molality, normality','Titration: acid-base, redox & complexometric','Gravimetric analysis','Volumetric calculations & error analysis','Industrial applications']},
+      {n:'Electrochemistry',topics:['Electrolytic cells vs galvanic cells','Faraday\'s laws of electrolysis','Standard electrode potentials & EMF calculation','Nernst equation & cell potential at non-standard conditions','Corrosion: mechanism & prevention','Industrial electrolysis: electroplating, chlor-alkali']},
+      {n:'Industrial & Applied Chemistry',topics:['Polymers: addition vs condensation; common polymers','Dyes: classification & dyeing mechanism','Soap & detergent: manufacture & cleansing action','Fertilizers: nitrogen, phosphorus, potassium','Cement & glass: composition & manufacture']}
+    ]
+  },
+  {
+    id:'bot',name:'Biology I — Botany',cls:'XI',color:'#84cc16',
+    chapters:[
+      {n:'Cell Structure & Organization',topics:['Prokaryotic vs eukaryotic cells','Organelles: nucleus, mitochondria, chloroplast, ER, Golgi','Cell membrane: fluid mosaic model','Cell wall: composition & function','Osmosis, diffusion & active transport']},
+      {n:'Cell Division',topics:['Cell cycle: G1, S, G2, M phases','Mitosis: stages (PMAT) & significance','Meiosis I: prophase I (crossing over) to telophase I','Meiosis II & comparison with mitosis','Significance of meiosis in sexual reproduction']},
+      {n:'Biomolecules (Cell Chemistry)',topics:['Carbohydrates: mono, di, polysaccharides','Lipids: fats, oils, waxes & phospholipids','Proteins: amino acids, peptide bonds & protein structure','Nucleic acids: DNA vs RNA structure','Enzymes: action, factors & inhibition']},
+      {n:'Microbiology',topics:['Bacteria: structure, classification & reproduction','Viruses: structure & replication cycle','Mycoplasma: characteristics','Role in disease & beneficial uses','Antibiotics & antibiotic resistance']},
+      {n:'Algae & Fungi',topics:['Algae: classification (Chlorophyta, Phaeophyta, Rhodophyta)','Spirogyra & Ulothrix: structure & reproduction','Fungi: general characters & classification','Rhizopus (bread mould) & Agaricus (mushroom): lifecycle','Economic importance of algae & fungi']},
+      {n:'Bryophyta & Pteridophyta',topics:['Bryophyta: characters, classification & examples (Riccia, Marchantia, Funaria)','Alternation of generations in bryophytes','Pteridophyta: characters & classification','Dryopteris: structure & reproduction','Evolution & comparison between groups']},
+      {n:'Gymnosperm & Angiosperm',topics:['Gymnosperm: characteristics & Cycas lifecycle','Angiosperm: characteristics & classification (dicot vs monocot)','Flower: structure & parts','Pollination & fertilisation in angiosperms','Fruit & seed formation & dispersal']},
+      {n:'Plant Tissues & Tissue Systems',topics:['Meristematic tissues: apical, lateral, intercalary','Permanent tissues: simple (parenchyma, collenchyma, sclerenchyma)','Permanent tissues: complex (xylem, phloem)','Tissue systems: epidermal, vascular, ground','Anatomy of dicot vs monocot root, stem & leaf']},
+      {n:'Plant Physiology: Photosynthesis & Respiration',topics:['Photosynthesis: light & dark reactions (Calvin cycle)','Photosystems I & II; Z-scheme','Factors affecting photosynthesis','Aerobic respiration: glycolysis, Krebs cycle, ETC','Anaerobic respiration & fermentation','Comparison of photosynthesis & respiration']},
+      {n:'Transport & Mineral Nutrition',topics:['Water absorption: root pressure & osmosis','Transpiration: types & significance','Translocation of organic solutes (phloem transport)','Essential mineral elements: macro & micro nutrients','Nitrogen fixation: biological & industrial','Deficiency symptoms of mineral elements']}
+    ]
+  },
+  {
+    id:'zoo',name:'Biology II — Zoology',cls:'XII',color:'#16a34a',
+    chapters:[
+      {n:'Animal Diversity & Classification',topics:['Kingdom Animalia: basis of classification','Invertebrate phyla: Porifera, Cnidaria, Platyhelminthes, Nematoda, Annelida','Invertebrate phyla: Arthropoda, Mollusca, Echinodermata','Vertebrate classes: fish, amphibia, reptilia, aves, mammalia','Salient features & examples of each group']},
+      {n:'Animal Study: Amoeba, Hydra, Cockroach & Rui Fish',topics:['Amoeba: structure, locomotion, nutrition & reproduction','Hydra: structure, locomotion, nutrition, nervous system & budding','Cockroach: external morphology, organ systems (digestive, circulatory, nervous, reproductive)','Rui fish (Labeo rohita): external morphology & organ systems','Economic importance & ecological roles']},
+      {n:'Human Immune System',topics:['Innate (non-specific) immunity: barriers, phagocytes','Adaptive (specific) immunity: B-cells & T-cells','Antibodies: structure, types & functions','Antigen-antibody reaction (humoral immunity)','Cell-mediated immunity & memory cells','Vaccines, vaccination & herd immunity']},
+      {n:'Human Digestion & Absorption',topics:['Alimentary canal: parts & functions','Digestion in mouth: salivary amylase','Digestion in stomach: gastric juice & peristalsis','Digestion in small intestine: pancreatic & intestinal enzymes','Absorption: villi, microvilli & transport mechanisms','Large intestine: water absorption & egestion']},
+      {n:'Blood & Circulatory System',topics:['Blood composition: plasma, RBCs, WBCs, platelets','Blood groups: ABO & Rh system','Heart: structure, chambers & valves','Cardiac cycle: systole, diastole & heart sounds','Blood pressure & its regulation','Lymphatic system & its functions']},
+      {n:'Respiration & Breathing',topics:['Human respiratory organs: structure of lungs','Mechanism of breathing: inspiration & expiration','Lung volumes & capacities (TV, IRV, ERV, RV)','Gas exchange in alveoli: diffusion across membrane','Transport of O₂ (oxyhaemoglobin) & CO₂ (bicarbonate)','Regulation of breathing: role of CO₂ & medulla']},
+      {n:'Excretion & Osmoregulation',topics:['Excretory products: ammonia, urea, uric acid','Kidneys: internal structure & nephron anatomy','Urine formation: filtration, reabsorption, secretion','Concentration of urine: Loop of Henle & ADH','Kidney failure & dialysis','Skin & lungs as accessory excretory organs']},
+      {n:'Nervous System & Sense Organs',topics:['Neuron structure: dendrites, axon, myelin sheath','Nerve impulse: action potential & conduction','Synapse: neurotransmitters & signal transmission','Human brain: parts & functions (cerebrum, cerebellum, medulla)','Spinal cord & spinal reflexes','Sense organs: eye (retina, rods & cones) & ear (cochlea)']},
+      {n:'Hormones & Endocrine System',topics:['Endocrine glands & their hormones','Pituitary: growth hormone, FSH, LH, ADH, oxytocin','Thyroid: thyroxine & its effects; thyroid disorders','Adrenal glands: adrenaline (flight/fight) & cortisol','Pancreas: insulin & glucagon; diabetes mellitus','Gonads: testosterone, oestrogen & progesterone']},
+      {n:'Genetics & Evolution',topics:['Mendel\'s laws: segregation & independent assortment','Monohybrid & dihybrid crosses; Punnett squares','Incomplete dominance & codominance','Sex determination & sex-linked inheritance','DNA replication, transcription & translation (central dogma)','Mutation, natural selection & Darwin\'s theory of evolution']}
+    ]
+  },
+  {
+    id:'math1',name:'Higher Math I',cls:'XI',color:'#a855f7',
+    chapters:[
+      {n:'Matrix & Determinants',topics:['Types of matrices: row, column, square, zero, identity','Matrix addition, subtraction & scalar multiplication','Matrix multiplication & its properties','Determinant of 2×2 & 3×3 matrices; Sarrus rule','Properties of determinants','Inverse of a matrix using adjoint method','Solving linear equations using Cramer\'s rule & matrix method']},
+      {n:'Vectors (Mathematical)',topics:['Position vector & collinear vectors','Section formula: internal & external division','Dot product: formula, angle between vectors','Cross product: formula, area of parallelogram & triangle','Scalar triple product & volume of parallelepiped','Vector equations of lines & planes']},
+      {n:'Straight Lines',topics:['Slope of a line & angle between lines','Equations of line: slope-intercept, point-slope, intercept form','Normal form & general form of a line','Distance from a point to a line','Concurrent lines & angle bisectors','Pair of straight lines: combined equation']},
+      {n:'Circle',topics:['Standard equation of a circle','General equation & finding centre & radius','Equation of circle given 3 points','Tangent & normal to a circle','Chord of contact & polar line','Intersection of two circles & radical axis']},
+      {n:'Permutation & Combination',topics:['Fundamental principle of counting','Permutations: nPr formula & arrangements','Circular permutations','Combinations: nCr formula & selection','Binomial theorem: expansion & general term','Pascal\'s triangle & coefficient properties']},
+      {n:'Probability',topics:['Sample space, events & types of events','Classical (equally likely) probability','Addition rule: mutually exclusive & non-exclusive events','Multiplication rule: independent & dependent events','Conditional probability & Bayes\' theorem','Probability distributions (intro to binomial distribution)']},
+      {n:'Trigonometry',topics:['Radian measure & arc length','Trigonometric ratios & identities','Values of trig functions at standard angles','Compound angle formulae (sin(A±B), cos(A±B), tan(A±B))','Multiple & sub-multiple angle formulae','Sum-to-product & product-to-sum formulae','Solving trigonometric equations']},
+      {n:'Algebraic Expressions & Inequalities',topics:['Real numbers & their properties','Absolute value & modulus inequalities','Polynomial division & factor theorem','Remainder theorem','Partial fractions','Indices & logarithm: laws & applications']}
+    ]
+  },
+  {
+    id:'math2',name:'Higher Math II',cls:'XII',color:'#7c3aed',
+    chapters:[
+      {n:'Functions & Limits',topics:['Types of functions: injective, surjective, bijective','Composite & inverse functions','Limit of a function: definition & L\'Hopital\'s rule','Limits involving trigonometric & exponential functions','Continuity of a function at a point','Differentiability & relationship with continuity']},
+      {n:'Differential Calculus',topics:['First principles definition of derivative','Differentiation rules: sum, product, quotient, chain','Derivatives of trig, log & exponential functions','Implicit differentiation & parametric differentiation','Higher order derivatives','Applications: tangents, normals, increasing/decreasing, maxima & minima']},
+      {n:'Integral Calculus',topics:['Indefinite integration: standard formulae','Integration by substitution','Integration by parts (∫u dv formula)','Integration of partial fractions','Definite integral: properties & calculation','Application: area under curve, area between curves']},
+      {n:'Sequences & Series',topics:['Arithmetic progression (AP): nth term & sum','Geometric progression (GP): nth term, sum to n terms & infinite sum','Arithmetic-Geometric progression (AGP)','Harmonic progression (HP) & harmonic mean','Special series: Σn, Σn², Σn³','Convergence of series (intro)']},
+      {n:'Complex Numbers',topics:['Definition: real & imaginary parts','Algebra of complex numbers: add, subtract, multiply, divide','Modulus-argument form & Euler\'s formula','De Moivre\'s theorem & roots of complex numbers','Argand plane & geometric interpretation','Locus problems in complex plane']},
+      {n:'Polynomials & Equations',topics:['Roots of a polynomial & relation to coefficients','Symmetric functions of roots','Transformation of equations','Cubic & quartic equations (special methods)','Cardan\'s formula for cubic (intro)','Irrational & complex roots theorem']},
+      {n:'Conics',topics:['Parabola: standard equations, focus, directrix, latus rectum','Ellipse: standard equation, eccentricity, foci, axes','Hyperbola: standard equation, asymptotes, eccentricity','Tangent & normal to conics','Pair of tangents & chord of contact for conics','General second-degree equation']},
+      {n:'Inverse Trigonometry & Equations',topics:['Inverse trig functions: domain, range & principal values','Properties & identities of inverse trig functions','Graphs of inverse trig functions','Solving equations involving inverse trig functions','Differential calculus applied to inverse trig functions']}
+    ]
+  },
+  {
+    id:'bangla',name:'বাংলা (Bangla)',cls:'XI–XII',color:'#f59e0b',
+    chapters:[
+      {n:'১ম পত্র: গদ্য — নির্বাচিত গদ্যাংশ',topics:['গদ্যাংশের বিষয়বস্তু বিশ্লেষণ','লেখক পরিচিতি ও রচনার প্রেক্ষাপট','বোধন প্রশ্নের উত্তর কৌশল','সারমর্ম ও মূলভাব লেখার নিয়ম']},
+      {n:'১ম পত্র: পদ্য — কবিতা ও বিশ্লেষণ',topics:['কবিতার মূলভাব ও ভাব-সম্প্রসারণ','কবি পরিচিতি ও কাব্যিক বৈশিষ্ট্য','পঙ্ক্তি ব্যাখ্যা কৌশল','ছন্দ ও অলঙ্কার পরিচিতি']},
+      {n:'১ম পত্র: সহায়ক পাঠ (উপন্যাস / নাটক)',topics:['উপন্যাস / নাটকের চরিত্র বিশ্লেষণ','মূল বিষয়বস্তু ও সামাজিক প্রেক্ষাপট','সৃজনশীল প্রশ্নের উত্তর কাঠামো (জ্ঞান, অনুধাবন, প্রয়োগ, উচ্চতর দক্ষতা)']},
+      {n:'২য় পত্র: ব্যাকরণ',topics:['বাংলা ভাষার উৎপত্তি ও বিকাশ','শব্দ: তৎসম, তদ্ভব, দেশি, বিদেশি','বাক্য: সরল, মিশ্র, যৌগিক','কারক ও বিভক্তি','সন্ধি: স্বরসন্ধি ও ব্যঞ্জনসন্ধি','সমাস ও প্রত্যয়','বাগধারা ও প্রবাদ']},
+      {n:'২য় পত্র: রচনামূলক দক্ষতা',topics:['প্রবন্ধ রচনা: কাঠামো ও বিষয় নির্বাচন','সারাংশ ও সারমর্ম লেখার পদ্ধতি','প্রতিবেদন: সরকারি ও পত্রিকার প্রতিবেদন','আবেদনপত্র ও চিঠি (ব্যক্তিগত ও দাপ্তরিক)','অনুচ্ছেদ রচনা কৌশল']}
+    ]
+  },
+  {
+    id:'eng',name:'English',cls:'XI–XII',color:'#ef4444',
+    chapters:[
+      {n:'1st Paper: Reading Comprehension',topics:['Seen passage: skimming & scanning strategies','Unseen passage: inference & main idea questions','Vocabulary in context: synonyms & antonyms','True/False & matching exercises','Comprehension question types & mark allocation']},
+      {n:'1st Paper: Paragraph & Composition Writing',topics:['Paragraph structure: topic sentence, body & concluding sentence','Descriptive, narrative & expository paragraphs','Summary writing: rules & practice','Report writing: format & language','Short composition / story writing techniques']},
+      {n:'1st Paper: Formal Writing',topics:['Formal letters: complaint, request, application','Email writing: formal vs informal','Notice & advertisement writing','Dialogue writing: structure & examples','Completing given dialogues & stories']},
+      {n:'2nd Paper: Grammar — Sentence & Tenses',topics:['Simple, compound & complex sentences','12 tenses: formation, use & time expressions','Sequence of tenses in complex sentences','Conditional sentences: types 0, 1, 2 & 3','Relative clauses: defining & non-defining']},
+      {n:'2nd Paper: Grammar — Voice & Narration',topics:['Active to passive voice: all tenses','Passive with modals & infinitives','Direct speech to reported speech: statement','Reported speech: questions, commands & requests','Mixed reporting exercises']},
+      {n:'2nd Paper: Grammar — Articles, Prepositions & Linking',topics:['Articles: a, an, the — rules & exceptions','Common prepositions: in, on, at, by, for, with…','Prepositions of time & place (advanced)','Linking words & discourse markers','Substitution, omission & sentence transformation']},
+      {n:'2nd Paper: Essay & Application Writing',topics:['Essay structure: introduction, body & conclusion','Argumentative vs descriptive essays','Common HSC essay topics: climate, technology, youth','Formal application writing','CV & covering letter basics']},
+      {n:'2nd Paper: Vocabulary & Comprehension',topics:['Synonym & antonym: common HSC word list','Idioms & phrases commonly tested','Cloze test strategies','Rearranging jumbled words & sentences','Editing & error correction exercises']}
+    ]
+  },
+  {
+    id:'ict',name:'তথ্য ও যোগাযোগ প্রযুক্তি (ICT)',cls:'XI–XII',color:'#ec4899',
+    chapters:[
+      {n:'ICT: বিশ্ব ও বাংলাদেশ প্রেক্ষিত',topics:['তথ্য ও যোগাযোগ প্রযুক্তি: সংজ্ঞা ও বিস্তার','বাংলাদেশে ICT-র বর্তমান অবস্থা ও ভবিষ্যৎ','কৃত্রিম বুদ্ধিমত্তা ও রোবটিক্স','বায়োইনফরমেটিক্স ও ন্যানোটেকনোলজি','তথ্য নিরাপত্তা ও নৈতিকতা']},
+      {n:'কমিউনিকেশন সিস্টেমস ও নেটওয়ার্কিং',topics:['ডেটা কমিউনিকেশন: মিডিয়া ও প্রোটোকল','নেটওয়ার্কের প্রকারভেদ: LAN, WAN, MAN','OSI ও TCP/IP মডেল','ইন্টারনেট: IP অ্যাড্রেস, ডোমেইন, DNS','ক্লাউড কম্পিউটিং ও সাইবার নিরাপত্তা']},
+      {n:'সংখ্যা পদ্ধতি ও ডিজিটাল ডিভাইস',topics:['দশমিক, বাইনারি, অক্টাল, হেক্সাডেসিমাল রূপান্তর','বুলিয়ান অ্যালজেব্রা ও সত্য সারণি','লজিক গেট: AND, OR, NOT, NAND, NOR, XOR','সার্কিট সিম্প্লিফিকেশন: De Morgan\'s theorem','এনকোডার, ডিকোডার, মাল্টিপ্লেক্সার']},
+      {n:'ওয়েব ডিজাইন পরিচিতি ও HTML',topics:['ওয়েব ব্রাউজার ও ওয়েব সার্ভার','HTML: ট্যাগ, এলিমেন্ট ও অ্যাট্রিবিউট','HTML ফর্ম, টেবিল ও লিস্ট','CSS: সিলেক্টর, প্রপার্টি ও ভ্যালু','রেসপন্সিভ ওয়েব ডিজাইন (intro)']},
+      {n:'প্রোগ্রামিং ভাষা — C',topics:['C প্রোগ্রামের কাঠামো: হেডার, মেইন ফাংশন','ডেটা টাইপ, ভেরিয়েবল ও অপারেটর','শর্তমূলক বিবৃতি: if-else, switch','লুপ: for, while, do-while','ফাংশন: সংজ্ঞা, প্যারামিটার ও রিটার্ন','অ্যারে, স্ট্রিং ও পয়েন্টার (basic)']},
+      {n:'ডেটাবেজ ম্যানেজমেন্ট সিস্টেম (DBMS)',topics:['ডেটাবেজ: সংজ্ঞা, সুবিধা ও উপাদান','ডেটা মডেল: রিলেশনাল মডেল','SQL: CREATE, INSERT, SELECT, UPDATE, DELETE','SQL: WHERE, ORDER BY, GROUP BY, JOIN','ডেটাবেজ নরমালাইজেশন (1NF, 2NF, 3NF)','ER ডায়াগ্রাম ও রিলেশনশিপ']}
+    ]
+  }
+];
+
+const DAYS = ['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
+
+const WEEKLY = [
+  {day:'Saturday',tasks:[{s:'Physics',d:'New chapter + derivations/problems (1.5 hr)',c:'#3b82f6'},{s:'Higher Math',d:'Problem-solving session — 10 problems minimum (1.5 hr)',c:'#a855f7'}]},
+  {day:'Sunday',tasks:[{s:'Chemistry',d:'New chapter + all reactions & equations (1.5 hr)',c:'#22c55e'},{s:'Biology',d:'New chapter + diagram drawing practice (1.5 hr)',c:'#84cc16'}]},
+  {day:'Monday',tasks:[{s:'Physics',d:'Exercises, numericals & CQ practice (1.5 hr)',c:'#3b82f6'},{s:'English',d:'Grammar practice + writing task: letter or essay (1.5 hr)',c:'#ef4444'}]},
+  {day:'Tuesday',tasks:[{s:'Chemistry',d:'Exercises, numericals & CQ practice (1.5 hr)',c:'#22c55e'},{s:'Higher Math',d:'New topic + theorem/formula derivations (1.5 hr)',c:'#a855f7'}]},
+  {day:'Wednesday',tasks:[{s:'Biology',d:'Diagrams + CQ writing practice (1.5 hr)',c:'#84cc16'},{s:'ICT',d:'Chapter study + programming exercises (1.5 hr)',c:'#ec4899'}]},
+  {day:'Thursday',tasks:[{s:'Higher Math',d:'Mixed problem set — all this week\'s topics (1.5 hr)',c:'#a855f7'},{s:'Bangla',d:'ব্যাকরণ প্র্যাকটিস + রচনা / সারাংশ লেখা (1.5 hr)',c:'#f59e0b'}]},
+  {day:'Friday (Review)',tasks:[{s:'All subjects — MCQ drill',d:'Timed 30-MCQ per subject (30 min each)',c:'#64748b'},{s:'Weak chapters',d:'Re-study chapters flagged during the week',c:'#64748b'}]}
+];
+
+const SCHEDULE = {
+  school:[
+    {t:'5:30 – 7:00 AM',b:'Morning review session',d:'MCQs from yesterday (30 min) + Formula sheet read-through (30 min)',cls:'blue'},
+    {t:'School hours',b:'Attend class — be present',d:'Take good notes in class; mark points you don\'t understand for later review',cls:'gray'},
+    {t:'4:00 – 6:00 PM',b:'Main study session',d:'Physics or Math — new chapter, derivations & problem-solving (deep focus)',cls:'blue'},
+    {t:'6:00 – 6:30 PM',b:'Break',d:'Walk, snack, rest. No screen time — let your brain consolidate',cls:'gray'},
+    {t:'8:00 – 9:30 PM',b:'Second study session',d:'Chemistry / Biology / Bangla / English / ICT — rotate by day',cls:'grn'},
+    {t:'9:30 – 10:00 PM',b:'End-of-day review',d:'Write 3 things you learned today + mark topics to revisit tomorrow',cls:'ylw'},
+    {t:'10:00 PM+',b:'Sleep — mandatory',d:'Memory consolidates during sleep. 7–8 hrs is a study strategy, not laziness',cls:'gray'}
+  ],
+  holiday:[
+    {t:'8:00 – 10:00 AM',b:'Session 1 — Physics / Math',d:'Heavy cognition subject first — derivations, proofs, hard problem-solving',cls:'blue'},
+    {t:'10:00 – 10:30 AM',b:'Break',d:'Stretch, hydrate, light snack',cls:'gray'},
+    {t:'10:30 – 12:00 PM',b:'Session 2 — Chemistry / Biology',d:'New chapter + all exercises. Draw diagrams from memory for Biology',cls:'grn'},
+    {t:'12:00 – 4:00 PM',b:'Lunch & afternoon rest',d:'Essential. Brain consolidates memory during rest. Light review of notes is OK — not deep study',cls:'gray'},
+    {t:'4:00 – 5:30 PM',b:'Session 3 — Bangla / English',d:'Writing practice: essay, letter, grammar drills. Focus on output, not just reading',cls:'ylw'},
+    {t:'5:30 – 6:30 PM',b:'Session 4 — ICT / All-subject MCQ',d:'ICT chapter OR 20-MCQ timed test per subject across the week\'s topics',cls:'pur'},
+    {t:'8:00 – 9:00 PM',b:'Weak-spot revision',d:'Re-read your flagged topics. Do 5 CQ questions. Review today\'s errors',cls:'grn'},
+    {t:'9:00 PM+',b:'Sleep — mandatory',d:'7–8 hrs minimum. Weekend sleep debt destroys weekday performance',cls:'gray'}
+  ]
+};
+
+const PHASES = [
+  {
+    cls:'p1',color:'#3b82f6',label:'Phase 1',
+    title:'Foundation — Class XI full syllabus',
+    dates:'Jun 2026 – Feb 2027 · 9 months',
+    desc:'Complete every Class XI chapter with deep understanding. Build the base. Everything in Phase 2 builds on this. Don\'t memorize — understand why.',
+    weekly:['1 new chapter per subject every 5–7 days','Solve all chapter-end exercises','Weekly MCQ self-test (all subjects)','Build short notes + diagrams as you go','Spaced review of previously completed chapters'],
+    milestones:['Class XI annual / internal exam cleared','All Class XI chapters completed & noted','Formula sheets drafted for Physics, Math & Chem','100+ MCQs solved per subject in board format']
+  },
+  {
+    cls:'p2',color:'#22c55e',label:'Phase 2',
+    title:'Advancement — Class XII + CQ Practice',
+    dates:'Mar 2027 – Dec 2027 · 10 months',
+    desc:'Master all Class XII chapters while linking them back to Class XI. Start solving Creative Questions (CQs) from actual board papers. This is where depth is built.',
+    weekly:['Class XII new chapters (4–5 days each)','Revisit related Class XI chapter simultaneously','Solve 5 CQs per subject per week (board format)','Monthly full mock test across all subjects'],
+    milestones:['Class XII trial exam cleared','All Class XII chapters done & interlinked','10 past board CQs solved per subject','Weak topics flagged & scheduled for Phase 3']
+  },
+  {
+    cls:'p3',color:'#f59e0b',label:'Phase 3',
+    title:'Intensive Revision — Full syllabus + Past papers',
+    dates:'Jan 2028 – Mar 2028 · 3 months',
+    desc:'Rapid cycle through the entire 2-year syllabus. Solve 10 years of board papers. This is where GPA is won or lost — speed + accuracy + coverage.',
+    weekly:['One subject per day rapid rotation cycle','Solve 1 full past board paper per week (timed)','30-min MCQ drill every single morning','Maintain error log — review it every evening'],
+    milestones:['Last 10 years board papers solved','4 full mock exams done, marked & reviewed','Every weak chapter revised minimum twice','Formula & definition cheat sheets completed']
+  },
+  {
+    cls:'p4',color:'#ef4444',label:'Phase 4',
+    title:'Final Sprint — Sharpen, don\'t grind',
+    dates:'Apr 2028 – Exam day · Final 3–4 weeks',
+    desc:'No new topics. No panic. Retain what you know, stay calm, and walk into the exam confident. Sleep and health are as important as studying now.',
+    weekly:['Morning: personal notes + formula sheet review','20 timed MCQs per subject every day','1 CQ per subject written out fully (timed)','7–8 hrs sleep — non-negotiable'],
+    milestones:['All exam materials, ID & stationery ready 3 days early','Sleep routine locked: 10pm sleep, 6am wake','Ate well & stayed healthy in the final week','Walked into every exam calm & prepared']
+  }
+];
+
+const TIPS = [
+  {icon:'🔁',title:'Spaced repetition — fight the forgetting curve',text:'After learning a chapter, review it on day 1, day 3, day 7, day 14, then day 30. Each review resets the forgetting clock. Write the next review date in your notebook beside each chapter heading and treat it like a non-negotiable appointment.'},
+  {icon:'✏️',title:'Active recall beats passive rereading — always',text:'Close the book and write from memory. For Physics/Math, solve problems before looking at worked examples. For Biology, draw labeled diagrams from scratch. For Chemistry, write reactions without the book. This method is 3× more effective than highlighting or rereading.'},
+  {icon:'⏱',title:'Pomodoro technique for heavy subjects',text:'Study 25 minutes → 5-minute break → repeat 4 cycles → 20-minute long break. Use this for Physics derivations, Math proofs, or Chemistry mechanisms. It prevents the mental fatigue where you read words but absorb nothing.'},
+  {icon:'📝',title:'Master the board question pattern',text:'From Phase 2, solve the last 10 years of papers from all boards (Dhaka, Rajshahi, Chittagong, Comilla). MCQ patterns repeat. CQ structures repeat. Each paper is 30 MCQ marks + 70 CQ marks — practise both separately with strict timing. Speed matters as much as accuracy.'},
+  {icon:'📋',title:'One formula sheet per subject — made by you',text:'Physics: all equations + units. Chemistry: all reactions + periodic trends. Math: all theorems & formulae. Biology: all key diagrams + classification tables. Writing these yourself is the first act of memorisation. Review these sheets every single morning in Phases 3 & 4.'},
+  {icon:'❤️',title:'Health is a study tool, not optional',text:'Sleep 7–8 hours — memory consolidates only during deep sleep. No sleep = no retention, no matter how hard you studied. Walk or stretch 20–30 min daily — it measurably improves focus and mood. Eat regular meals. Drink water. Your brain is a biological organ. Treat it accordingly.'}
+];
+
+const SUBJ_TIPS = [
+  {subj:'Physics & Math',color:'#3b82f6',tip:'Solve 10+ problems per chapter minimum. Derivations must be written out fully, not just read. Understanding without daily practice = forgotten within a week.'},
+  {subj:'Chemistry',color:'#22c55e',tip:'Learn reactions with context — why they happen, not just what happens. Colour-code organic structures. Practice balancing equations every single day.'},
+  {subj:'Biology',color:'#84cc16',tip:'Draw and redraw every diagram. Use mnemonics for classification. The 4 animal study chapters (Amoeba, Hydra, Cockroach, Rui fish) appear every year — know them perfectly.'},
+  {subj:'Bangla & English',color:'#f59e0b',tip:'Write one essay or letter every week from Phase 1. Fluency comes from regular output, not from reading model answers. Grammar must be practised — not just memorized.'},
+  {subj:'ICT',color:'#ec4899',tip:'The number system & logic gate chapters are very MCQ-heavy — master conversions & truth tables. For C programming, write & run code when possible, even on paper.'},
+  {subj:'Higher Math',color:'#a855f7',tip:'Never skip steps in proofs. Every theorem has a derivation — learn it. For calculus, practice at least 15 problems per topic. Past CQs repeat similar problem types.'}
+];
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let state = {done:{}, reminders:[], streak:0, lastStudied:'', todayTasks:[]};
+
+function loadState(){
+  try{
+    const s = localStorage.getItem('hsc2028_state');
+    if(s) state = {...state,...JSON.parse(s)};
+  }catch(e){}
+}
+
+function saveState(){
+  try{ localStorage.setItem('hsc2028_state', JSON.stringify(state)); }catch(e){}
+}
+
+function topicKey(sid,ci,ti){ return `${sid}_${ci}_${ti}`; }
+
+function isDone(sid,ci,ti){ return !!state.done[topicKey(sid,ci,ti)]; }
+
+function setDone(sid,ci,ti,val){
+  if(val) state.done[topicKey(sid,ci,ti)] = 1;
+  else delete state.done[topicKey(sid,ci,ti)];
+  saveState();
+  updateDashboard();
+}
+
+function totalTopics(){ return SUBJECTS.reduce((a,s)=>a+s.chapters.reduce((b,c)=>b+c.topics.length,0),0); }
+
+function doneTopics(){
+  return Object.keys(state.done).filter(k=>state.done[k]).length;
+}
+
+function subjDone(sid){
+  const s = SUBJECTS.find(x=>x.id===sid);
+  if(!s) return {done:0,total:0};
+  let done=0,total=0;
+  s.chapters.forEach((ch,ci)=>{ total+=ch.topics.length; ch.topics.forEach((_,ti)=>{ if(isDone(sid,ci,ti)) done++; }); });
+  return {done,total};
+}
+
+// ═══════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════
+function go(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('v-'+id).classList.add('active');
+  const items = document.querySelectorAll('.nav-item');
+  items.forEach(n=>{ if(n.getAttribute('onclick')===`go('${id}')`) n.classList.add('active'); });
+  if(id==='progress') renderProgress();
+  if(id==='dashboard') updateDashboard();
+  if(id==='today') renderToday();
+  if(id==='reminders') renderReminders();
+}
+
+// ═══════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════
+function updateDashboard(){
+  const tot = totalTopics(), done = doneTopics(), pct = tot>0?Math.round(done/tot*100):0;
+  document.getElementById('d-total-topics').textContent = tot;
+  document.getElementById('d-done-topics').textContent = done;
+  document.getElementById('d-pct').textContent = pct+'%';
+  document.getElementById('d-main-bar').style.width = pct+'%';
+  document.getElementById('d-streak').textContent = state.streak||0;
+  document.getElementById('d-streak-sub').textContent = state.streak>0 ? `Keep it up! Last studied: ${state.lastStudied||'—'}` : 'Mark your first task today to start your streak!';
+  const bars = document.getElementById('d-subj-bars');
+  bars.innerHTML='';
+  SUBJECTS.forEach(s=>{
+    const {done,total} = subjDone(s.id);
+    const pct2 = total>0?Math.round(done/total*100):0;
+    bars.innerHTML+=`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="display:flex;align-items:center;gap:6px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${s.color}"></span>${s.name} <span style="font-size:10px;color:var(--tx3)">(${s.cls})</span></span><span style="color:var(--tx3)">${done}/${total} topics · ${pct2}%</span></div><div class="pb"><div class="pf" style="width:${pct2}%;background:${s.color}"></div></div></div>`;
+  });
+}
+
+function markStudiedToday(){
+  const today = new Date().toLocaleDateString('en-GB');
+  if(state.lastStudied === today){ toast('✅ Already marked today!','Your streak is safe.'); return; }
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+  const yStr = yesterday.toLocaleDateString('en-GB');
+  if(state.lastStudied === yStr) state.streak = (state.streak||0)+1;
+  else state.streak = 1;
+  state.lastStudied = today;
+  saveState(); updateDashboard();
+  toast('🔥 Streak updated!', `Day ${state.streak} — keep going!`);
+}
+
+// ═══════════════════════════════════════════════
+// PROGRESS / SYLLABUS
+// ═══════════════════════════════════════════════
+let openSubjs = {};
+let openChs = {};
+let subjFilter = 'all';
+
+function filterSubj(f){
+  subjFilter = f;
+  ['all','xi','xii'].forEach(x=>{ const el=document.getElementById('f-'+x); if(el){ el.style.background= x===f?'var(--acc)':''; el.style.color= x===f?'#fff':''; el.style.borderColor= x===f?'var(--acc)':''; } });
+  renderProgress();
+}
+
+function renderProgress(){
+  const acc = document.getElementById('subj-accordion');
+  if(!acc) return;
+  acc.innerHTML='';
+  SUBJECTS.filter(s=>{
+    if(subjFilter==='all') return true;
+    if(subjFilter==='xi') return s.cls.toLowerCase().includes('xi') && !s.cls.toLowerCase().includes('xii');
+    if(subjFilter==='xii') return s.cls.toLowerCase().includes('xii') || s.cls.toLowerCase()==='xi–xii';
+    return true;
+  }).forEach(s=>{
+    const {done,total} = subjDone(s.id);
+    const pct = total>0?Math.round(done/total*100):0;
+    const isOpen = !!openSubjs[s.id];
+    const clsTag = s.cls==='XI'?'cls-xi':s.cls==='XII'?'cls-xii':'cls-both';
+    let card = document.createElement('div');
+    card.className='subj-card';
+    let inner = `<div class="subj-hdr${isOpen?' open':''}" onclick="toggleSubj('${s.id}')">
+      <div class="subj-dot" style="background:${s.color}"></div>
+      <div class="subj-name">${s.name}</div>
+      <span class="subj-cls ${clsTag}">Class ${s.cls}</span>
+      <span class="subj-pct">${pct}%</span>
+      <span class="subj-arr">▾</span>
+    </div>
+    <div class="subj-body${isOpen?' open':''}" id="sb-${s.id}">
+      <div class="subj-prog-bar"><div class="subj-prog-fill" style="width:${pct}%;background:${s.color}"></div></div>`;
+    s.chapters.forEach((ch,ci)=>{
+      const chDone = ch.topics.filter((_,ti)=>isDone(s.id,ci,ti)).length;
+      const chPct = ch.topics.length>0?Math.round(chDone/ch.topics.length*100):0;
+      const chOpen = !!openChs[s.id+'-'+ci];
+      const allChDone = chDone===ch.topics.length;
+      inner+=`<div class="ch-block">
+        <div class="ch-hdr${chOpen?' open':''}" onclick="toggleCh('${s.id}',${ci})">
+          <input type="checkbox" ${allChDone?'checked':''} onclick="event.stopPropagation();toggleAllCh('${s.id}',${ci},this.checked)">
+          <div class="ch-title">${ci+1}. ${ch.n}</div>
+          <div class="ch-prog" style="color:${chDone>0?s.color:'var(--tx3)'}">${chDone}/${ch.topics.length}</div>
+          <span class="ch-arr">▾</span>
+        </div>
+        <div class="topics-list${chOpen?' open':''}" id="tl-${s.id}-${ci}">`;
+      ch.topics.forEach((tp,ti)=>{
+        const done2 = isDone(s.id,ci,ti);
+        inner+=`<div class="topic-row${done2?' done':''}" onclick="toggleTopic('${s.id}',${ci},${ti})">
+          <input type="checkbox" ${done2?'checked':''} onclick="event.stopPropagation();toggleTopic('${s.id}',${ci},${ti})">
+          <label class="topic-label">${tp}</label>
+        </div>`;
+      });
+      inner+=`</div></div>`;
+    });
+    inner+='</div>';
+    card.innerHTML=inner;
+    acc.appendChild(card);
+  });
+}
+
+function toggleSubj(sid){
+  openSubjs[sid] = !openSubjs[sid];
+  renderProgress();
+}
+function toggleCh(sid,ci){
+  const k=sid+'-'+ci;
+  openChs[k]=!openChs[k];
+  renderProgress();
+}
+function toggleTopic(sid,ci,ti){
+  const val = !isDone(sid,ci,ti);
+  setDone(sid,ci,ti,val);
+  renderProgress();
+}
+function toggleAllCh(sid,ci,val){
+  const s=SUBJECTS.find(x=>x.id===sid);
+  if(!s) return;
+  s.chapters[ci].topics.forEach((_,ti)=>{ setDone(sid,ci,ti,val); });
+  renderProgress();
+}
+
+// ═══════════════════════════════════════════════
+// TODAY TASKS
+// ═══════════════════════════════════════════════
+function renderToday(){
+  const now = new Date();
+  document.getElementById('today-date-sub').textContent = 'Study tasks for ' + now.toLocaleDateString('en-GB',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const list = document.getElementById('today-tasks-list');
+  if(!state.todayTasks||!state.todayTasks.length){ list.innerHTML='<div class="empty">No tasks yet. Click "Generate today\'s tasks" to get a smart list based on the current day!</div>'; return; }
+  list.innerHTML='';
+  state.todayTasks.forEach((t,i)=>{
+    const d=document.createElement('div');
+    d.className='today-task'+(t.done?' done':'');
+    d.innerHTML=`<input type="checkbox" ${t.done?'checked':''} onchange="toggleDayTask(${i},this.checked)">
+      <div class="tl">${t.label}</div>
+      <span class="sub-badge" style="background:${t.color}22;color:${t.color}">${t.subj}</span>`;
+    list.appendChild(d);
+  });
+}
+
+function genDayTasks(){
+  const day = new Date().getDay(); // 0=Sun,6=Sat
+  // Adjust for Bangladesh where week starts Sat
+  const dayMap = {0:'Sunday',1:'Monday',2:'Tuesday',3:'Wednesday',4:'Thursday',5:'Friday',6:'Saturday'};
+  const dayName = dayMap[day];
+  const wkEntry = WEEKLY.find(w=>w.day.startsWith(dayName))||WEEKLY[0];
+  const tasks=[
+    {label:'Morning review: MCQs from yesterday (30 min) + formula sheet',subj:'General',color:'#64748b',done:false},
+    {label:`${wkEntry.tasks[0].d}`,subj:wkEntry.tasks[0].s,color:wkEntry.tasks[0].c,done:false},
+    {label:`${wkEntry.tasks[1].d}`,subj:wkEntry.tasks[1].s,color:wkEntry.tasks[1].c,done:false},
+    {label:'Write 3 things you learned today',subj:'Review',color:'#f59e0b',done:false},
+    {label:'Review error log + flag topics for tomorrow',subj:'Review',color:'#f59e0b',done:false}
+  ];
+  state.todayTasks = tasks; saveState(); renderToday();
+  toast('✅ Tasks generated!','Based on your weekly plan for '+dayName);
+}
+
+function toggleDayTask(i,val){
+  state.todayTasks[i].done=val; saveState(); renderToday();
+  const done = state.todayTasks.filter(t=>t.done).length;
+  if(done===state.todayTasks.length) toast('🎉 All done today!','Mark yourself as studied!');
+}
+
+function addTaskPrompt(){
+  const label = prompt('Enter your custom task:');
+  if(!label) return;
+  state.todayTasks = state.todayTasks||[];
+  state.todayTasks.push({label,subj:'Custom',color:'#64748b',done:false});
+  saveState(); renderToday();
+}
+
+function clearDoneTasks(){
+  state.todayTasks = (state.todayTasks||[]).filter(t=>!t.done);
+  saveState(); renderToday();
+}
+
+// ═══════════════════════════════════════════════
+// SCHEDULE
+// ═══════════════════════════════════════════════
+function showSch(mode){
+  document.getElementById('sch-school').className='sch-btn'+(mode==='school'?' on':'');
+  document.getElementById('sch-holiday').className='sch-btn'+(mode==='holiday'?' on':'');
+  const blocks = SCHEDULE[mode];
+  const c = document.getElementById('sch-content');
+  c.innerHTML='';
+  blocks.forEach(b=>{
+    c.innerHTML+=`<div class="sch-grid" style="margin-bottom:4px">
+      <div class="sch-time">${b.t}</div>
+      <div class="sch-blk ${b.cls}"><div class="t">${b.b}</div><div class="d">${b.d}</div></div>
+    </div>`;
+  });
+}
+
+// ═══════════════════════════════════════════════
+// WEEKLY
+// ═══════════════════════════════════════════════
+function buildWeekly(){
+  const g = document.getElementById('weekly-grid');
+  WEEKLY.forEach(w=>{
+    const c=document.createElement('div');
+    c.className='wday';
+    const clsDay = w.day.startsWith('Friday')?'style="color:var(--ylw)"':'';
+    c.innerHTML=`<div><div style="font-size:13px;font-weight:600;${w.day.startsWith('Friday')?'color:var(--ylw)':''}">${w.day}</div></div>
+    <div class="wk-task" style="background:${w.tasks[0].c}22;border-left:3px solid ${w.tasks[0].c}"><div class="tn" style="color:${w.tasks[0].c}">${w.tasks[0].s}</div><div class="td">${w.tasks[0].d}</div></div>
+    <div class="wk-task" style="background:${w.tasks[1].c}22;border-left:3px solid ${w.tasks[1].c}"><div class="tn" style="color:${w.tasks[1].c}">${w.tasks[1].s}</div><div class="td">${w.tasks[1].d}</div></div>`;
+    g.appendChild(c);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// ROADMAP
+// ═══════════════════════════════════════════════
+function buildRoadmap(){
+  const c = document.getElementById('roadmap-content');
+  PHASES.forEach((p,idx)=>{
+    const isLast = idx===PHASES.length-1;
+    c.innerHTML+=`<div class="phase-block">
+      <div class="phase-line">
+        <div class="phase-dot" style="background:${p.color}"></div>
+        ${!isLast?`<div class="phase-track" style="background:linear-gradient(${p.color},${PHASES[idx+1].color})"></div>`:''}
+      </div>
+      <div class="phase-content" style="border-top:3px solid ${p.color}">
+        <div class="phase-label" style="color:${p.color}">${p.label}</div>
+        <div class="phase-title">${p.title}</div>
+        <div class="phase-dates">${p.dates}</div>
+        <p style="font-size:13px;color:var(--tx2);margin-bottom:14px;line-height:1.7">${p.desc}</p>
+        <div class="phase-grid">
+          <div class="phase-col"><h4>Every week</h4><ul>${p.weekly.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+          <div class="phase-col"><h4>Milestones</h4><ul>${p.milestones.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+        </div>
+      </div>
+    </div>`;
+  });
+}
+
+// ═══════════════════════════════════════════════
+// REMINDERS
+// ═══════════════════════════════════════════════
+function buildTips(){
+  const c = document.getElementById('tips-content');
+  TIPS.forEach(t=>{
+    c.innerHTML+=`<div class="tip-card"><div class="tip-icon">${t.icon}</div><div><h3>${t.title}</h3><p>${t.text}</p></div></div>`;
+  });
+  c.innerHTML+=`<div class="divider"></div><div class="sec-hd">Subject-specific tactics</div><div class="subj-tips">${SUBJ_TIPS.map(t=>`<div class="st-item" style="border-left:3px solid ${t.color}"><h4 style="color:${t.color}">${t.subj}</h4><p>${t.tip}</p></div>`).join('')}</div>`;
+}
+
+async function requestNotifPerm(){
+  if(!('Notification' in window)){ document.getElementById('notif-status').textContent='⚠️ Notifications not supported in this browser'; return false; }
+  if(Notification.permission==='granted') return true;
+  if(Notification.permission==='denied'){ document.getElementById('notif-status').textContent='⚠️ Notifications blocked. Enable in browser settings.'; return false; }
+  const perm = await Notification.requestPermission();
+  if(perm==='granted'){ document.getElementById('notif-status').textContent='✅ Notifications enabled'; return true; }
+  document.getElementById('notif-status').textContent='⚠️ Permission denied';
+  return false;
+}
+
+function addReminder(){
+  const label = document.getElementById('rem-label').value.trim();
+  const time = document.getElementById('rem-time').value;
+  const days = [...document.querySelectorAll('.day-check:checked')].map(c=>parseInt(c.value));
+  if(!label){ toast('⚠️ Add a label','Please name your reminder'); return; }
+  if(!days.length){ toast('⚠️ Select days','Choose at least one day'); return; }
+  const rem = {id:Date.now(),label,time,days};
+  state.reminders = state.reminders||[];
+  state.reminders.push(rem);
+  saveState(); renderReminders();
+  document.getElementById('rem-label').value='';
+  toast('🔔 Reminder added!',`${label} at ${time}`);
+  requestNotifPerm();
+}
+
+function deleteReminder(id){
+  state.reminders = state.reminders.filter(r=>r.id!==id);
+  saveState(); renderReminders();
+}
+
+function renderReminders(){
+  const c = document.getElementById('rem-list');
+  if(!state.reminders||!state.reminders.length){ c.innerHTML='<div class="empty">No reminders yet. Add one above to get notified when it\'s time to study!</div>'; return; }
+  c.innerHTML='';
+  const dayNames = ['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
+  state.reminders.forEach(r=>{
+    const dayStr = r.days.length===7?'Every day':r.days.map(d=>dayNames[d]).join(', ');
+    c.innerHTML+=`<div class="rem-item">
+      <div class="rem-icon">🔔</div>
+      <div class="rem-info"><div class="rem-label">${r.label}</div><div class="rem-meta">${dayStr}</div></div>
+      <div class="rem-time-badge">${r.time}</div>
+      <button class="rem-del" onclick="deleteReminder(${r.id})">✕</button>
+    </div>`;
+  });
+  const statusEl = document.getElementById('notif-status');
+  if(statusEl && Notification.permission==='granted') statusEl.textContent='✅ Notifications active';
+}
+
+function checkReminders(){
+  if(!state.reminders||!state.reminders.length) return;
+  if(!('Notification' in window)||Notification.permission!=='granted') return;
+  const now = new Date();
+  const hhmm = now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  // BD day: JS day 0=Sun, adjust to Sat=0 system
+  const jsDay = now.getDay(); // 0=Sun
+  const bdDay = jsDay===0?1:jsDay===6?0:jsDay; // roughly: Sat=0,Sun=1,...
+  state.reminders.forEach(r=>{
+    if(r.time===hhmm && r.days.includes(bdDay)){
+      new Notification('📚 HSC Study Reminder', {body:r.label, icon:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><text y="28" font-size="28">📚</text></svg>'});
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════
+let toastTimer;
+function toast(title,desc){
+  const el=document.getElementById('toast');
+  document.getElementById('toast-t').textContent=title;
+  document.getElementById('toast-d').textContent=desc||'';
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),3500);
+}
+
+// ═══════════════════════════════════════════════
+// RESET
+// ═══════════════════════════════════════════════
+function resetConfirm(){
+  if(confirm('Reset ALL progress, streaks, tasks and reminders? This cannot be undone.')){
+    state={done:{},reminders:[],streak:0,lastStudied:'',todayTasks:[]};
+    saveState(); location.reload();
+  }
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+loadState();
+updateDashboard();
+buildWeekly();
+buildRoadmap();
+buildTips();
+showSch('school');
+filterSubj('all');
+if(state.reminders&&state.reminders.length) requestNotifPerm();
+setInterval(checkReminders, 60000);
+// Render today date in sub
+const todaySub = document.getElementById('today-date-sub');
+if(todaySub) todaySub.textContent = 'Study tasks for '+new Date().toLocaleDateString('en-GB',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+</script>
+</body>
+</html>
